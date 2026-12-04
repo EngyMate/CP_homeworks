@@ -1,0 +1,5 @@
+sync_paths.ini
+.sync_state.json
+.sync_backup/
+C_code/H1/Data/
+C_code/H2/Data/
