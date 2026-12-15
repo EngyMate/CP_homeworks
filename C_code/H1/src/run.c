@@ -7,6 +7,7 @@
 #include <gsl/gsl_rng.h>
 #include <gsl/gsl_randist.h>
 #include <time.h>
+#include <stdbool.h>
 
 int
 run(
@@ -46,17 +47,19 @@ run(
     int N = 4;
     double lattice_param = 3.92;
     double E_pot = 0.0;
-    double dt = 0.001;
+    double dt = 0.005;
     double m_al=26.9815 / 9649.0;
     double total_kinetic_energy = 0.0;
     double temperature = 0.0;
-    int simulation_steps = 5000;
+    int simulation_steps = 40000;
     const double k_B = 8.617333262e-5;     /* eV/K */
-
+    char fname[100];
     int i, k, n,j = 0;
     
+    int task = 4;
+
     //TASK 1
-    if(0){
+    if(task == 1){
         FILE *fp = fopen("energy.csv","w");
         if (fp == NULL) {
             perror("energy.csv");
@@ -73,64 +76,123 @@ run(
     }
 
     //TASK 2
-    if(0){
-        FILE *fp2 = fopen("task_2_6.csv","w");
-        fprintf(fp2, "step,time,potential,kinetic,totenergy,temp\n");
+    if(task == 2){
+        bool choosen = true;
 
-        lattice_param = 4.03;
+        if (!choosen){
+            double delta_ts[6] = {0.0005, 0.001, 0.005, 0.01, 0.02, 0.04};
+            int reps = 0;
+            for (reps = 0; reps<6;reps++){
+                dt = delta_ts[reps];
+                simulation_steps = (int)round(15/dt);
 
-        init_fcc(positions , N, lattice_param);
-        for(k=0; k<n_atoms; k++){
-                for(int l=0; l<dim; l++){
-                    delta = 0.065 * lattice_param  * (2.0 * gsl_rng_uniform(r) - 1.0);
-                    *(*(positions + k)+l) += delta;
-                    *(*(velocities + k)+l) = 0;
+                snprintf(fname, sizeof fname, "Data/task_2_%d.csv", reps+1);
+                FILE *fp2 = fopen(fname,"w");
+            
+                fprintf(fp2, "step,time,potential,kinetic,totenergy,temp\n");
+
+                lattice_param = 4.03;
+
+                init_fcc(positions , N, lattice_param);
+                for(k=0; k<n_atoms; k++){
+                        for(int l=0; l<dim; l++){
+                            delta = 0.065 * lattice_param  * (2.0 * gsl_rng_uniform(r) - 1.0);
+                            *(*(positions + k)+l) += delta;
+                            *(*(velocities + k)+l) = 0;
+                        }
                 }
+                calculate(&potential, &virial, force, positions, N * lattice_param, n_atoms);
+                for(i = 0; i<simulation_steps; i++){
+                    for(n=0; n<n_atoms; n++){
+                        for(j=0; j<dim; j++){
+                            *(*(velocities+n)+j) += 0.5 * dt * *(*(force + n)+j) / m_al;
+                            *(*( positions+n)+j) += *(*(velocities + n)+j) * dt;
+                        }
+                    }
+
+                    calculate(&potential, NULL, force, positions, N * lattice_param, n_atoms);
+
+                    total_kinetic_energy = 0.0;
+
+                    for(n=0; n<n_atoms; n++){
+                        for(j=0; j<dim; j++){
+                            *(*(velocities+n)+j) += 0.5 *dt * *(*(force + n)+j) / m_al;
+                            total_kinetic_energy += *(*(velocities+n)+j) * *(*(velocities+n)+j);
+                        }
+                    }
+
+                    total_kinetic_energy = total_kinetic_energy * m_al/2;
+                    temperature = total_kinetic_energy * 2/(n_atoms*k_B*3);
+                    fprintf(fp2, "%d,%.6g,%.17g,%.17g,%.17g,%.17g\n", i,i*dt, potential, total_kinetic_energy, total_kinetic_energy + potential, temperature);
+
+                }
+                fclose(fp2);
+
+                } 
+            }else{
+                dt = 0.005;
+                simulation_steps = (int)round(125.0/dt);
+                FILE *fp2_1 = fopen("Data/task_2.csv","w");
+            
+                fprintf(fp2_1, "step,time,potential,kinetic,totenergy,temp\n");
+
+                lattice_param = 4.03;
+
+                init_fcc(positions , N, lattice_param);
+                for(k=0; k<n_atoms; k++){
+                        for(int l=0; l<dim; l++){
+                            delta = 0.065 * lattice_param  * (2.0 * gsl_rng_uniform(r) - 1.0);
+                            *(*(positions + k)+l) += delta;
+                            *(*(velocities + k)+l) = 0;
+                        }
+                }
+                calculate(&potential, &virial, force, positions, N * lattice_param, n_atoms);
+                for(i = 0; i<simulation_steps; i++){
+                    for(n=0; n<n_atoms; n++){
+                        for(j=0; j<dim; j++){
+                            *(*(velocities+n)+j) += 0.5 * dt * *(*(force + n)+j) / m_al;
+                            *(*( positions+n)+j) += *(*(velocities + n)+j) * dt;
+                        }
+                    }
+
+                    calculate(&potential, NULL, force, positions, N * lattice_param, n_atoms);
+
+                    total_kinetic_energy = 0.0;
+
+                    for(n=0; n<n_atoms; n++){
+                        for(j=0; j<dim; j++){
+                            *(*(velocities+n)+j) += 0.5 *dt * *(*(force + n)+j) / m_al;
+                            total_kinetic_energy += *(*(velocities+n)+j) * *(*(velocities+n)+j);
+                        }
+                    }
+
+                    total_kinetic_energy = total_kinetic_energy * m_al/2;
+                    temperature = total_kinetic_energy * 2/(n_atoms*k_B*3);
+                    fprintf(fp2_1, "%d,%.6g,%.17g,%.17g,%.17g,%.17g\n", i,i*dt, potential, total_kinetic_energy, total_kinetic_energy + potential, temperature);
+                }
+                fclose(fp2_1);
+
+
         }
-        calculate(&potential, &virial, force, positions, N * lattice_param, n_atoms);
-        for(i = 0; i<simulation_steps; i++){
-            for(n=0; n<n_atoms; n++){
-                for(j=0; j<dim; j++){
-                    *(*(velocities+n)+j) += 0.5 * dt * *(*(force + n)+j) / m_al;
-                    *(*( positions+n)+j) += *(*(velocities + n)+j) * dt;
-                }
-            }
-
-            calculate(&potential, NULL, force, positions, N * lattice_param, n_atoms);
-
-            total_kinetic_energy = 0.0;
-
-            for(n=0; n<n_atoms; n++){
-                for(j=0; j<dim; j++){
-                    *(*(velocities+n)+j) += 0.5 *dt * *(*(force + n)+j) / m_al;
-                    total_kinetic_energy += *(*(velocities+n)+j) * *(*(velocities+n)+j);
-                }
-            }
-
-            total_kinetic_energy = total_kinetic_energy * m_al/2;
-            temperature = total_kinetic_energy * 2/(n_atoms*k_B*3);
-            fprintf(fp2, "%d,%.6g,%.17g,%.17g,%.17g,%.17g\n", i,i*dt, potential, total_kinetic_energy, total_kinetic_energy + potential, temperature);
-
-        }
-        fclose(fp2);
     }
     // TASK 3
     double T_eq = 773.15; //K
     double P_eq = 1 / 1.602177e6; //eV/Å³
     double alpha_T = 0.0;
     double alpha_P = 0.0;
-    double tau_T=0.5;
-    double tau_P = 0.5;
+    double tau_T=1;
+    double tau_P = 1;
     double kappa_T = 160.2177 / 76;
     double pressure = 0.0;
-    if(1){
+    double abs_force = 0.0; 
+    if(task == 3){
         FILE *fp3 = fopen("task_3_eq.csv","w");
         fprintf(fp3, "step,time,temp,pressure,a\n");
         FILE *fp4 = fopen("task_3_prod.csv","w");
         int atoms[] = {0, 50, 100, 150, 200};
         FILE *fp4_xyz = fopen("atoms_task3.extxyz", "w");
 
-        fprintf(fp4, "step,time,temp,pressure,totenergy,prod");
+        fprintf(fp4, "step,time,temp,pressure,totenergy,prod,force");
         for (n = 0; n < 5; n++) {
             fprintf(fp4, ",x%d,y%d,z%d", atoms[n], atoms[n], atoms[n]);
         }
@@ -150,7 +212,7 @@ run(
     
         double L =  N * lattice_param;
         pressure = (n_atoms * k_B * temperature + virial) / (L*L*L);
-
+        simulation_steps = 5000;
         for(i = 0; i<simulation_steps; i++){
             for(n=0; n<n_atoms; n++){
                 for(j=0; j<dim; j++){
@@ -187,11 +249,13 @@ run(
             }
             L = cbrt(alpha_P) * L;
 
+            abs_force = sqrt(force[0][0]*force[0][0] + force[0][1]*force[0][1] + force[0][2]*force[0][2]);
+
             fprintf(fp3, "%d,%.6g,%.8g,%.8g,%.8g\n",                     
             i, i*dt, temperature, pressure * 1.602177e6, L / N);
-            fprintf(fp4, "%d,%.6g,%.8g,%.8g,%.12g,%d",
+            fprintf(fp4, "%d,%.6g,%.8g,%.8g,%.12g,%d,%.17g",
             i, i*dt, temperature, pressure * 1.602177e6,
-                total_kinetic_energy + potential, 0);
+                total_kinetic_energy + potential, 0,abs_force );
             for (n = 0; n < 5; n++) {
                 int p = atoms[n];
                 fprintf(fp4, ",%.8g,%.8g,%.8g",
@@ -203,7 +267,7 @@ run(
 
             }
             
-        
+        simulation_steps = 100000;
                
         calculate(&potential, &virial, force, positions, L, n_atoms);
 
@@ -229,10 +293,11 @@ run(
             total_kinetic_energy = total_kinetic_energy * m_al/2;
             temperature = total_kinetic_energy * 2/(n_atoms*k_B*3);
             pressure = (n_atoms * k_B * temperature + virial) / (L*L*L);
+            abs_force = sqrt(force[0][0]*force[0][0] + force[0][1]*force[0][1] + force[0][2]*force[0][2]);
 
-            fprintf(fp4, "%d,%.6g,%.8g,%.8g,%.12g,%d",
+            fprintf(fp4, "%d,%.6g,%.8g,%.8g,%.12g,%d,%.17g",
             i, i*dt, temperature, pressure * 1.602177e6,
-                total_kinetic_energy + potential, 1);
+                total_kinetic_energy + potential, 1, abs_force);
             for (n = 0; n < 5; n++) {
                 int p = atoms[n];
                 fprintf(fp4, ",%.8g,%.8g,%.8g",
@@ -259,7 +324,7 @@ run(
     tau_P = 0.5;
     kappa_T = 160.2177 / 76;
     pressure = 0.0;
-    if(0){
+    if(task == 4){
         T_eq = T_eq + 200;
 
         FILE *fp5 = fopen("task_4_eq.csv","w");
@@ -289,7 +354,8 @@ run(
     
         double L =  N * lattice_param;
         pressure = (n_atoms * k_B * temperature + virial) / (L*L*L);
-
+        
+        simulation_steps = 7500;
         for(i = 0; i<simulation_steps; i++){
             for(n=0; n<n_atoms; n++){
                 for(j=0; j<dim; j++){
@@ -313,7 +379,7 @@ run(
             temperature = total_kinetic_energy * 2/(n_atoms*k_B*3);
             pressure = (n_atoms * k_B * temperature + virial) / (L*L*L);
             
-            if(i == simulation_steps / 2){
+            if(i == 2500){
                 T_eq = 973.15; //K
             }
 
@@ -347,8 +413,10 @@ run(
         
                
         calculate(&potential, &virial, force, positions, L, n_atoms);
-
-        for(i = 0; i<simulation_steps*3; i++){
+        
+        
+        simulation_steps = 100000;
+        for(i = 0; i<simulation_steps; i++){
             for(n=0; n<n_atoms; n++){
                 for(j=0; j<dim; j++){
                     *(*(velocities+n)+j) += 0.5 * dt * *(*(force + n)+j) / m_al;
