@@ -116,7 +116,7 @@ run(
     double d = 1.5;
     int metropolis_steps = 1000000;
 
-    int task = 5;
+    int task = 2;
     
     int repititions = 1;
     int tot_alpa_steps = 0;
@@ -155,6 +155,7 @@ run(
 
         alpha = 0.075;
         repititions = 5;
+        metropolis_steps = 20000000;
         tot_alpa_steps = 15;
         alpha_delta = (0.225 - 0.075)/ (double)tot_alpa_steps;
 
@@ -178,7 +179,7 @@ run(
        
         alpha = 0.1435;
         repititions = 5;
-        metropolis_steps = (int)(7000000.0 / (double)repititions);
+        metropolis_steps = (int)(140000000.0 / (double)repititions);
         
     }
 
