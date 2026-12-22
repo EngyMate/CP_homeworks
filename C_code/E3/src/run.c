@@ -98,13 +98,13 @@ run(
     FILE * fp = NULL;
     if(task == 1){
 
-        fp = fopen("Data/brownian_task3.csv","w");
+        fp = fopen("Data/brownian_task4.csv","w");
         fprintf(fp, "step,x1,x2,x3,x4,v1,v2,v3,v4\n");
 
     }
     
     int iter,reps = 0;
-    int sim_steps = 1000;
+    int sim_steps = 2000000;
     double w0= 3.1 * PI * 2;
     double kB = 1.380649 * pow(10, -8);
     double rho =  2.65 * pow(10, -6);
